@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Tesla Fleet API</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+         display: flex; justify-content: center; padding: 24px 16px; line-height: 1.5; }
+  main { width: 100%; max-width: 480px; }
+  h1 { font-size: 1.4rem; margin: 0 0 8px; }
+  p { margin: 8px 0; }
+  .muted { opacity: .7; font-size: .9rem; }
+  label { display: block; font-weight: 600; margin-top: 20px; }
+  code#code, code#state { display: block; word-break: break-all; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+         font-size: 1.05rem; padding: 12px; border: 1px solid #8884; border-radius: 10px; margin: 6px 0 10px; user-select: all; -webkit-user-select: all; }
+  button { width: 100%; font-size: 1.05rem; padding: 14px; border: 0; border-radius: 10px; background: #e82127; color: #fff; font-weight: 600; }
+  button:active { opacity: .8; }
+  button[disabled] { opacity: .4; }
+  #status { min-height: 1.5em; margin-top: 8px; font-weight: 600; }
+  .err { color: #c00; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Tesla authorization</h1>
+  <div id="nocode" hidden>
+    <p class="muted">No authorization code was found in this page's address. After you approve access in Tesla's sign-in page, you'll be redirected here and your code will appear.</p>
+  </div>
+  <div id="errbox" class="err" hidden><p id="errtext"></p></div>
+  <div id="okbox" hidden>
+    <p>Copy the code below and give it to Tesla Manager. Nothing on this page is sent anywhere.</p>
+    <label for="code">Authorization code</label>
+    <code id="code"></code>
+    <button id="copy" type="button">Copy code</button>
+    <div id="status" role="status" aria-live="polite"></div>
+    <div id="statewrap" hidden>
+      <label for="state">State</label>
+      <code id="state"></code>
+    </div>
+  </div>
+</main>
+<script>
+(function () {
+  var params = new URLSearchParams(window.location.search);
+  var code = params.get("code");
+  var state = params.get("state");
+  var err = params.get("error");
+  if (err) {
+    document.getElementById("errbox").hidden = false;
+    var desc = params.get("error_description");
+    document.getElementById("errtext").textContent = "Authorization failed: " + err + (desc ? " (" + desc + ")" : "");
+    return;
+  }
+  if (!code) { document.getElementById("nocode").hidden = false; return; }
+  document.getElementById("okbox").hidden = false;
+  var codeEl = document.getElementById("code");
+  codeEl.textContent = code;
+  if (state) {
+    document.getElementById("statewrap").hidden = false;
+    document.getElementById("state").textContent = state;
+  }
+  var status = document.getElementById("status");
+  function fallback() {
+    try {
+      var range = document.createRange();
+      range.selectNodeContents(codeEl);
+      var sel = window.getSelection();
+      sel.removeAllRanges(); sel.addRange(range);
+      if (document.execCommand && document.execCommand("copy")) { status.textContent = "Copied!"; return; }
+    } catch (e) {}
+    status.textContent = "Couldn't copy automatically. Press and hold the code to copy it.";
+  }
+  document.getElementById("copy").addEventListener("click", function () {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(function () { status.textContent = "Copied!"; }, fallback);
+    } else { fallback(); }
+  });
+})();
+</script>
+</body>
+</html>
